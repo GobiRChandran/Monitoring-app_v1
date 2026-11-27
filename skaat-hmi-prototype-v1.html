@@ -485,7 +485,7 @@
       <div id="v-welcome" class="view active">
         <div class="split-2col intro-full" id="splashSplit">
           <div class="hero-pane" onclick="triggerSplashBurst()" style="cursor:pointer;">
-            <video autoplay muted loop playsinline><source src="./assets/video/splash-option1.mp4" type="video/mp4"></video>
+            <video autoplay muted loop playsinline><source src="./video/splash-option1.mp4" type="video/mp4"></video>
             <div class="hero-brand" id="splashBrand">
               <div class="hero-letters"><span>A</span><span>U</span><span>R</span><span>A</span><span>S</span><span>P</span><span>I</span><span>N</span></div>
               <div class="hero-sub-anim">Dream your yarn. We make it automate.</div>
@@ -508,7 +508,7 @@
       <div id="v-login" class="view">
         <div class="split-2col">
           <div class="hero-pane">
-            <video autoplay muted loop playsinline><source src="./assets/video/splash-option1.mp4" type="video/mp4"></video>
+            <video autoplay muted loop playsinline><source src="./video/splash-option1.mp4" type="video/mp4"></video>
             <div class="hero-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="10"/></svg><span>AURASPIN</span></div>
           </div>
           <div class="right-pane">
@@ -754,7 +754,7 @@
       const activeAlarms = st.alarms.filter(x => !x.ack).length;
       const badge = name === 'Alarm' ? (activeAlarms ? `<span class="tile-badge">${activeAlarms}</span>` : '') : (name === 'Status' ? '<span class="tile-badge ok">OK</span>' : '');
       const visual = isYarn
-        ? `<img src="assets/tiles-v1/${slug}.png" alt="${name}">`
+        ? `<img src="tiles-v1/${slug}.png" alt="${name}">`
         : `<svg viewBox="0 0 24 24">${iconMap[name] || ''}</svg>`;
       div.innerHTML = `${badge}<div class="tile-icon-box${isYarn ? '' : ' is-icon'}">${visual}</div><div class="tile-lbl">${name}</div>`;
       div.onclick = () => {

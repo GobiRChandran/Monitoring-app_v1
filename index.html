@@ -3,57 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AuraSpin HMI — Prototype Options</title>
+  <title>AURASPIN HMI — Design Options</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: #0a0b0f; color: #f4f4f6;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 24px;
+      background: radial-gradient(ellipse at 50% 0%, #171524 0%, #070709 65%);
+      color: #f4f4f6; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 32px 24px;
     }
-    .wrap { max-width: 720px; width: 100%; }
-    h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
-    p.sub { color: #9ca3af; font-size: 14px; margin-bottom: 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .wrap { max-width: 920px; width: 100%; }
+    .hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+    .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #A78BFA; margin-bottom: 8px;
+    }
+    h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    .sub { color: rgba(255,255,255,0.58); font-size: 14px; margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
     .card {
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 22px; border-radius: 14px; text-decoration: none; color: inherit;
-      background: #14161e; border: 1px solid rgba(255,255,255,0.1);
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      display: flex; flex-direction: column; overflow: hidden;
+      text-decoration: none; color: inherit;
+      background: #111218; border: 1px solid rgba(255,255,255,0.10);
+      transition: transform 0.22s cubic-bezier(0.23,1,0.32,1), border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .card:hover { transform: translateY(-2px); border-color: #A78BFA; background: #191c26; }
+    .card.opt1 { border-radius: 18px; }
+    .card.opt2 { border-radius: 0px; background: #0d0d0f; }
+    .card.opt1:hover { transform: translateY(-4px); border-color: #A78BFA; box-shadow: 0 20px 44px rgba(167,139,250,0.14); }
+    .card.opt2:hover { transform: translateY(-4px); border-color: #ffffff; box-shadow: 0 20px 44px rgba(255,255,255,0.08); }
+    .preview {
+      position: relative; height: 200px; overflow: hidden; background: #050507;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preview video {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transition: transform 0.5s cubic-bezier(0.23,1,0.32,1);
+    }
+    .card:hover .preview video { transform: scale(1.04); }
+    .preview-label {
+      position: relative; z-index: 2; text-align: center; pointer-events: none;
+    }
+    .preview-label .word {
+      font-size: 20px; font-weight: 700; letter-spacing: 0.22em; color: #fff;
+      text-shadow: 0 2px 18px rgba(0,0,0,0.65);
+    }
+    .card.opt2 .preview-label .word { font-family: 'Archivo', sans-serif; }
+    .preview-label .cap {
+      font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+      color: rgba(255,255,255,0.72); margin-top: 6px;
+    }
+    .body { padding: 22px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 18px; }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .tag {
-      display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.08em; padding: 4px 8px; border-radius: 999px; margin-bottom: 12px;
-      background: rgba(167,139,250,0.15); color: #A78BFA; width: fit-content;
+      font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(167,139,250,0.15); color: #A78BFA;
     }
-    .card.opt2 .tag { background: rgba(255,255,255,0.12); color: #e5e7eb; }
-    .title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
-    .desc { font-size: 13px; color: #9ca3af; line-height: 1.5; margin-bottom: 18px; }
-    .cta { font-size: 13px; font-weight: 600; color: #fff; }
+    .card.opt2 .tag { border-radius: 0px; background: #fff; color: #000; }
+    .spec { font-size: 11px; color: rgba(255,255,255,0.45); }
+    .title { font-size: 19px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .desc { font-size: 13px; color: rgba(255,255,255,0.62); line-height: 1.55; }
+    .cta {
+      display: inline-flex; align-items: center; justify-content: space-between;
+      padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 13px; font-weight: 600; color: #fff;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>AURASPIN HMI Prototypes</h1>
-    <p class="sub">Select an option to preview the interactive HMI.</p>
+    <div class="hdr">
+      <div>
+        <div class="eyebrow">AuraSpin Technologies · v4.08</div>
+        <h1>HMI Interface Prototypes</h1>
+        <p class="sub">Choose a visual direction to launch the interactive Ring Frame #04 console.</p>
+      </div>
+    </div>
     <div class="grid">
       <a class="card opt1" href="./skaat-hmi-prototype-v1.html">
-        <div>
-          <span class="tag">Option 1</span>
-          <div class="title">Rounded Dark · Violet</div>
-          <div class="desc">Dark industrial HMI with violet accents, animated splash gradient, live IST clock, and interactive recipe/alarm controls.</div>
+        <div class="preview">
+          <video autoplay muted loop playsinline><source src="./video/splash-option1.mp4" type="video/mp4" /></video>
+          <div class="preview-label">
+            <div class="word">AURASPIN</div>
+            <div class="cap">Rounded Dark · Violet</div>
+          </div>
         </div>
-        <div class="cta">Open Option 1 →</div>
+        <div class="body">
+          <div>
+            <div class="meta-row"><span class="tag">Option 1</span><span class="spec">16–20px Radius · Inter</span></div>
+            <div class="title">Rounded Dark · Violet</div>
+            <div class="desc">Dark industrial UI with violet accents, motion video backdrop, live IST clock, and interactive recipe &amp; alarm controls.</div>
+          </div>
+          <div class="cta"><span>Launch Option 1</span><span>→</span></div>
+        </div>
       </a>
       <a class="card opt2" href="./auraspin-hmi-v2.html">
-        <div>
-          <span class="tag">Option 2</span>
-          <div class="title">Sharp Monochrome</div>
-          <div class="desc">0px editorial monochrome HMI with silver splash gradient, live IST clock, and interactive recipe/alarm controls.</div>
+        <div class="preview">
+          <video autoplay muted loop playsinline><source src="./video/splash-option2.mp4" type="video/mp4" /></video>
+          <div class="preview-label">
+            <div class="word">AURASPIN</div>
+            <div class="cap">Sharp Monochrome</div>
+          </div>
         </div>
-        <div class="cta">Open Option 2 →</div>
+        <div class="body">
+          <div>
+            <div class="meta-row"><span class="tag">Option 2</span><span class="spec">0px Sharp · Archivo</span></div>
+            <div class="title">Black Sharp Monochrome</div>
+            <div class="desc">High-contrast 0px editorial monochrome HMI with black motion backdrop, live IST clock, and interactive recipe &amp; alarm controls.</div>
+          </div>
+          <div class="cta"><span>Launch Option 2</span><span>→</span></div>
+        </div>
       </a>
     </div>
   </div>
