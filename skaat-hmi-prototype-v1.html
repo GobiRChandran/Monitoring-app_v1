@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraSpin Control — Option 1 (Rounded Dark HMI)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070709;
+      --surface: #141418;
+      --surface-2: #1D1D24;
+      --ink: #FFFFFF;
+      --ink-2: rgba(255, 255, 255, 0.78);
+      --muted: rgba(255, 255, 255, 0.48);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-hi: rgba(167, 139, 250, 0.55);
+      --accent: #A78BFA;
+      --accent-soft: rgba(167, 139, 250, 0.14);
+      --ok: #4ADE80;
+      --warn: #FBBF24;
+      --crit: #F87171;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --r-sm: 10px;
+      --r-md: 16px;
+      --r-lg: 20px;
+      --r-pill: 999px;
+      --t-xs: 11px;
+      --t-sm: 12px;
+      --t-md: 13px;
+      --t-lg: 16px;
+      --t-xl: 22px;
+      --t-2xl: 28px;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    @supports not selector(::-webkit-scrollbar) {
+      * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,0.65); }
+    ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    :is(button, input, [role="button"]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    body {
+      background: radial-gradient(ellipse at 50% 25%, #232730 0%, #101217 70%, #07080a 100%);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font);
+      color: var(--ink);
+      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Physical Brushed Aluminum Bezel ─── */
+    .enclosure {
+      background: linear-gradient(155deg, #e2e5ea 0%, #c8cdd4 42%, #b4bac3 100%);
+      border-radius: 22px;
+      padding: 22px 22px 34px 22px;
+      box-shadow: 0 35px 80px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.9), inset 0 -2px 4px rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 1120px;
+      max-height: calc(100vh - 24px);
+      position: relative;
+    }
+    .screw {
+      position: absolute; width: 11px; height: 11px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d1d5db, #6b7280);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.75);
+    }
+    .screw::after { content:''; position:absolute; top:5px; left:2px; right:2px; height:1px; background:rgba(0,0,0,0.35); transform:rotate(-30deg); }
+    .screw-tl { top: 10px; left: 12px; }
+    .screw-tr { top: 10px; right: 12px; }
+    .screw-bl { bottom: 10px; left: 12px; }
+    .screw-br { bottom: 10px; right: 12px; }
+    .bezel-footer { width: 100%; padding-top: 8px; display: flex; justify-content: center; }
+    .bezel-logo { font-weight: 800; font-size: 16px; letter-spacing: 5px; color: #373c44; text-shadow: 0 1px 0 rgba(255,255,255,0.75); }
+    .bezel-logo span { font-size: 10px; letter-spacing: 0; vertical-align: super; }
+
+    /* ─── Fixed No-Scroll HMI Screen ─── */
+    .hmi-screen {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      max-height: calc(100vh - 90px);
+      background: var(--bg);
+      border-radius: 12px;
+      border: 3px solid #16181d;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view { width: 100%; height: 100%; position: absolute; inset: 0; display: none; flex-direction: column; background: var(--bg); overflow: hidden; }
+    .view.active { display: flex; animation: viewIn 0.2s var(--ease-out); }
+    .view.modal-overlay {
+      background: rgba(5, 5, 8, 0.74); backdrop-filter: blur(12px);
+      align-items: center; justify-content: center; padding: 24px; z-index: 120;
+    }
+    .view.modal-overlay.active { animation: fadeScrim 0.18s var(--ease-out); }
+    .modal-sheet {
+      width: 100%; max-width: 840px; max-height: 86%; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r-lg);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.62);
+      display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain;
+      animation: modalIn 0.22s var(--ease-out);
+    }
+    .modal-sheet.narrow { max-width: 680px; max-height: 80%; }
+    .view.sheet-overlay {
+      background: rgba(5, 5, 8, 0.56); backdrop-filter: blur(6px);
+      justify-content: flex-start; align-items: stretch; padding: 0; z-index: 130;
+    }
+    .view.sheet-overlay.active { animation: fadeScrim 0.18s var(--ease-out); }
+    .side-sheet {
+      width: 360px; height: 100%; background: var(--bg);
+      border-right: 1px solid var(--border);
+      box-shadow: 12px 0 32px rgba(0,0,0,0.48);
+      display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain;
+      animation: sheetInLeft 0.24s var(--ease-out);
+    }
+    @keyframes sheetInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+    @keyframes fadeScrim { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes viewIn { from { opacity: 0; transform: scale(0.988); } to { opacity: 1; transform: scale(1); } }
+    @keyframes tileEnter { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+    /* ─── Minimal Automotive Top Bar (Logo + Time / WiFi) ─── */
+    .top-bar {
+      height: 46px; background: transparent; border-bottom: 1px solid var(--border); position: relative;
+      padding: 0 22px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .top-left { display: flex; align-items: center; gap: 14px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+    .top-sep { width: 1px; height: 16px; background: var(--border); }
+    .brand-lockup { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+    #v-menu .brand-lockup { position: absolute; left: 50%; transform: translateX(-50%); }
+    .brand-name { font-size: var(--t-md); font-weight: 700; letter-spacing: 2px; color: var(--ink); }
+    .top-crumb { font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+    .top-right { display: flex; align-items: center; gap: 14px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+    .top-icon-btn {
+      background: none; border: none; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font); font-size: var(--t-sm); font-weight: 600;
+    }
+    .top-icon-btn:hover { color: #fff; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+      border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-2);
+    }
+    .pill.alert { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.35); color: var(--crit); cursor: pointer; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .profile-chip {
+      height: 30px; padding: 0 10px 0 4px; border-radius: var(--r-pill); border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); font-family: var(--font); font-size: var(--t-xs); font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background-color 0.16s var(--ease-out);
+    }
+    .profile-chip:hover { background: var(--surface-2); }
+    .profile-chip-av {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800;
+    }
+    .sheet-profile-head {
+      padding: 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border);
+    }
+    .sheet-nav { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .sheet-item {
+      width: 100%; padding: 11px 12px; border-radius: var(--r-sm); border: 1px solid transparent;
+      background: transparent; color: var(--ink); font-family: var(--font); font-size: var(--t-md); font-weight: 600;
+      display: flex; align-items: center; gap: 12px; cursor: pointer; text-align: left;
+      transition: background-color 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+    }
+    .sheet-item svg { width: 18px; height: 18px; stroke: var(--ink-2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .sheet-item:hover { background: var(--surface); border-color: var(--border); }
+    .sheet-item:active { transform: scale(0.98); }
+    .sheet-foot { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .close-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.24);
+      background: #24242e; color: #fff; font-size: var(--t-sm); font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: background-color 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+    }
+    .close-btn:hover { background: #fff; color: #000; border-color: #fff; }
+    .acc-list {
+      width: 100%; max-width: 740px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 8px; padding-right: 4px;
+    }
+    .acc-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden;
+      transition: border-color 0.16s var(--ease-out);
+    }
+    .acc-item.open { border-color: var(--border-hi); }
+    .acc-head {
+      width: 100%; padding: 12px 16px; background: transparent; border: none; color: var(--ink);
+      font-family: var(--font); font-size: var(--t-md); font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+    }
+    .acc-head:hover { background: var(--surface-2); }
+    .acc-head-l { display: flex; align-items: center; gap: 12px; }
+    .acc-head-l svg { width: 18px; height: 18px; stroke: var(--ink-2); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .acc-chev { width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; transition: transform 0.2s var(--ease-out); flex-shrink: 0; }
+    .acc-item.open .acc-chev { transform: rotate(180deg); stroke: var(--ink); }
+    .acc-panel { display: none; padding: 12px 14px; border-top: 1px solid var(--border); flex-direction: column; gap: 6px; background: rgba(0,0,0,0.22); }
+    .acc-item.open .acc-panel { display: flex; animation: fadeScrim 0.18s var(--ease-out); }
+    #sheetNav .acc-item { border: none; background: transparent; }
+    #sheetNav .acc-item.open { background: var(--surface); }
+    #sheetNav .acc-panel { border-top: none; background: transparent; padding: 4px 12px 10px 42px; }
+    .kv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: var(--t-sm); }
+    .kv-k { font-weight: 600; color: var(--ink); }
+    .kv-v { font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* ─── SCREEN 1 & 2: SPLASH (Full-Screen Intro -> Smooth Split) & SIGN IN ─── */
+    .split-2col { flex: 1; display: flex; gap: 12px; padding: 12px; background: var(--bg); overflow: hidden; }
+    .hero-pane {
+      width: 52%; position: relative; display: flex; align-items: center; justify-content: center;
+      border-radius: var(--r-lg); overflow: hidden; height: 100%; border: 1px solid var(--border);
+      background: #08080c;
+      transition: width 0.95s cubic-bezier(0.16, 1, 0.3, 1); flex-shrink: 0;
+    }
+    .split-2col.intro-full { gap: 0; }
+    .split-2col.intro-full .hero-pane { width: 100%; }
+    .split-2col.intro-full .right-pane { flex: 0 0 0; width: 0; padding: 0; opacity: 0; transform: translateX(24px); border: none; overflow: hidden; }
+    .right-pane {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 24px 32px; overflow: hidden; opacity: 1; transform: translateX(0);
+      transition: flex 0.95s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease 0.2s, transform 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+    }
+    .hero-pane video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+    .hero-brand { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 16px; color: #fff; cursor: pointer; }
+    .hero-orbit {
+      width: 68px; height: 68px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.45);
+      display: flex; align-items: center; justify-content: center; position: relative;
+      animation: orbitIn 0.7s var(--ease-out) backwards, orbitPulse 3.2s ease-in-out 0.8s infinite;
+    }
+    .hero-orbit::after {
+      content: ''; position: absolute; inset: -8px; border-radius: 50%;
+      border: 1px solid rgba(167,139,250,0.35); border-top-color: rgba(255,255,255,0.75);
+      animation: spinSlow 8s linear infinite;
+    }
+    .hero-letters { display: flex; gap: 4px; font-size: var(--t-2xl); font-weight: 800; letter-spacing: 3px; overflow: hidden; padding: 2px 0; }
+    .hero-letters span {
+      display: inline-block; opacity: 0; transform: translateY(105%);
+      animation: wordMask 0.52s var(--ease-out) forwards;
+    }
+    .hero-letters span:nth-child(1){animation-delay:.00s}.hero-letters span:nth-child(2){animation-delay:.035s}
+    .hero-letters span:nth-child(3){animation-delay:.065s}.hero-letters span:nth-child(4){animation-delay:.090s}
+    .hero-letters span:nth-child(5){animation-delay:.115s}.hero-letters span:nth-child(6){animation-delay:.138s}
+    .hero-letters span:nth-child(7){animation-delay:.160s}.hero-letters span:nth-child(8){animation-delay:.180s}
+    .hero-sub-anim {
+      font-size: var(--t-xs); letter-spacing: 2.2px; text-transform: uppercase; color: rgba(255,255,255,0.74);
+      opacity: 0; transform: translateY(6px); animation: subReveal 0.55s var(--ease-out) 0.26s forwards;
+    }
+    .hero-brand.burst .hero-orbit { transform: scale(1.12); border-color: #fff; box-shadow: 0 0 24px rgba(167,139,250,0.65); }
+    @keyframes orbitIn { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
+    @keyframes wordMask { to { opacity: 1; transform: translateY(0); } }
+    @keyframes subReveal { to { opacity: 1; transform: translateY(0); } }
+    @keyframes orbitPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    .right-pane {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+      padding: 24px 32px; overflow: hidden;
+    }
+    .btn-primary {
+      height: 46px; padding: 0 32px; border-radius: var(--r-pill); border: none;
+      background: #fff; color: #000; font-family: var(--font); font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+
+    .form-box { width: 100%; max-width: 370px; display: flex; flex-direction: column; gap: 14px; }
+    .form-box h3 { font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+    .form-box .sub { font-size: var(--t-md); color: var(--muted); margin-top: 2px; }
+    .role-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: var(--bg); padding: 4px; border-radius: var(--r-pill); border: 1px solid var(--border); }
+    .role-btn {
+      height: 36px; border-radius: var(--r-pill); border: none;
+      background: transparent; color: var(--muted); font-family: var(--font); font-size: var(--t-md); font-weight: 600; cursor: pointer;
+    }
+    .role-btn.active { background: #fff; color: #000; }
+    .ig { display: flex; flex-direction: column; gap: 6px; }
+    .ig label { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+    .inp-wrap { position: relative; }
+    .inp {
+      width: 100%; height: 42px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--border);
+      outline: none; background: var(--surface-2); color: var(--ink); font-family: var(--font); font-size: var(--t-md);
+    }
+    .inp:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; display: flex; }
+
+    /* ─── SCREEN 3: MAIN MENU (Centered Composition, Clear Typographic Hierarchy, No Hover Line) ─── */
+    .menu-body {
+      flex: 1; padding: 20px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; overflow: hidden; min-height: 0;
+    }
+    .menu-head-row {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; flex-shrink: 0;
+    }
+    .menu-title {
+      font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); line-height: 1.2;
+    }
+    .sec-label {
+      font-size: var(--t-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px;
+      color: var(--muted);
+    }
+    .tile-grid-uniform {
+      display: grid; justify-content: center; align-content: center; gap: 24px 20px; min-height: 0;
+    }
+    .tile-grid-uniform.cols-7 { grid-template-columns: repeat(7, 92px); }
+    .tile-grid-uniform.cols-6 { grid-template-columns: repeat(6, 98px); }
+    .account-profile-strip {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      padding: 4px 0 8px 0;
+      animation: tileEnter 0.24s var(--ease-out) backwards;
+    }
+    .acc-avatar {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; font-size: var(--t-md); font-weight: 700; color: var(--ink); flex-shrink: 0;
+    }
+    .acc-meta { text-align: left; }
+    .acc-name { font-size: var(--t-lg); font-weight: 700; letter-spacing: -0.015em; color: var(--ink); line-height: 1.2; }
+    .acc-sub { font-size: var(--t-sm); color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* Square App-Icon Tile + Title Below (No Hover Border/Line) */
+    .tile-card {
+      width: 100%; background: transparent; border: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      gap: 8px; padding: 2px; cursor: pointer; text-align: center; position: relative;
+      animation: tileEnter 0.24s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 12ms);
+      transition: opacity 0.16s var(--ease-out), transform 0.16s var(--ease-out);
+    }
+    .tile-card:active .tile-icon-box { transform: scale(0.95); }
+    .tile-icon-box {
+      width: 76px; height: 76px; border-radius: 18px;
+      background: linear-gradient(145deg, #1b1b22, #131318); border: none;
+      display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+      transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out);
+    }
+    @media (hover: hover) {
+      .tile-grid-uniform:has(.tile-card:hover) .tile-card:not(:hover) { opacity: 0.45; }
+      .tile-card:hover { transform: translateY(-1px); }
+      .tile-card:hover .tile-icon-box { transform: scale(1.02); box-shadow: 0 6px 14px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.1); }
+    }
+    .tile-icon-box:not(.is-icon) { padding: 7px; }
+    .tile-icon-box img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
+    .tile-icon-box.is-icon { background: linear-gradient(145deg, #1d1d26, #13131a); }
+    .tile-icon-box.is-icon svg { width: 30px; height: 30px; stroke: var(--ink); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .tile-card.selected .tile-icon-box { box-shadow: 0 10px 24px rgba(167,139,250,0.35); }
+    .tile-lbl { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); line-height: 1.25; max-width: 98px; }
+    .tile-badge {
+      position: absolute; top: -6px; right: 4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
+      display: inline-flex; align-items: center; justify-content: center; z-index: 3;
+      font-size: var(--t-xs); font-weight: 700; font-family: var(--mono); background: #ef4444; color: #fff;
+      border: 2px solid var(--bg); box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    }
+    .tile-badge.ok { background: #22c55e; color: #000; }
+    .ic-blue { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .ic-green { background: linear-gradient(145deg, #22c55e, #15803d); }
+    .ic-amber { background: linear-gradient(145deg, #f59e0b, #d97706); }
+    .ic-purple { background: linear-gradient(145deg, #8b5cf6, #6d28d9); }
+    .ic-rose { background: linear-gradient(145deg, #f43f5e, #be123c); }
+    .ic-cyan { background: linear-gradient(145deg, #06b6d4, #0e7490); }
+    .ic-slate { background: linear-gradient(145deg, #475569, #1e293b); }
+
+    /* Bottom Segmented Switcher (Clean Pill Container, No Full-Width Patch) */
+    .bottom-dock {
+      height: 56px; background: transparent;
+      padding: 0 22px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-shrink: 0;
+    }
+    .cat-dock {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--surface);
+      border: 1px solid var(--border); padding: 4px; border-radius: var(--r-pill);
+    }
+    .dock-tab {
+      height: 36px; padding: 0 18px; border-radius: var(--r-pill); border: none; background: transparent;
+      color: var(--muted); font-family: var(--font); font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: all 0.14s ease;
+    }
+    .dock-tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .dock-tab.active { background: #fff; color: #000; }
+
+    .dock-btn {
+      height: 34px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--border);
+      background: var(--surface-2); font-family: var(--font); font-size: 12px; font-weight: 600;
+      color: var(--ink); cursor: pointer;
+    }
+    .dock-btn:hover { background: #fff; color: #000; }
+
+    /* ─── SCREEN 4: RECIPE & SCREEN 5: DETAIL ─── */
+    .recipe-wrap {
+      flex: 1; padding: 14px 18px; display: grid; grid-template-columns: 320px 1fr; gap: 14px; overflow: hidden; min-height: 0;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+      display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+    }
+    .card-head {
+      padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .card-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .signal-lane {
+      display: flex; align-items: center; justify-content: space-between; padding: 7px 12px;
+      border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .sig-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .sig-val { font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sig-pill { font-size: var(--t-xs); font-weight: 700; padding: 2px 10px; border-radius: var(--r-pill); }
+    .sig-pill.on { background: #fff; color: #000; }
+    .sig-pill.off { background: #333; color: var(--muted); }
+    .ruler-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; margin-bottom: 2px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .r-inp {
+      height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: var(--mono); font-size: 12px; color: var(--ink); background: var(--surface-2); width: 100%;
+    }
+    .r-inp:disabled { opacity: 0.4; border-style: dashed; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .data-table th { text-align: left; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 10.5px; text-transform: uppercase; color: var(--muted); }
+    .data-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    .data-table tbody tr { cursor: pointer; }
+    .data-table tbody tr.selected { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+    .btn-primary:active, .dock-tab:active, .dock-btn:active, .close-btn:active, .signal-lane:active { transform: scale(0.96); }
+    .detail-wrap { flex: 1; padding: 20px 24px; width: 100%; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+    .detail-wrap .data-table { border-collapse: separate; border-spacing: 0; border: 1px solid rgba(255,255,255,0.16); border-radius: var(--r-sm); overflow: hidden; }
+    .detail-wrap .data-table td { padding: 10px 14px; }
+    .detail-wrap .data-table th { padding: 9px 14px; }
+    .detail-wrap .data-table th:not(:last-child), .detail-wrap .data-table td:not(:last-child) { border-right: 1px solid var(--border); }
+    .detail-wrap .data-table tbody tr:last-child td { border-bottom: none; }
+    .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .kpi-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px; }
+    .kpi-l { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .kpi-v { font-family: var(--font); font-variant-numeric: tabular-nums; font-size: var(--t-xl); font-weight: 700; margin-top: 4px; }
+
+    .toast {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+      background: rgba(20, 20, 26, 0.96); color: var(--ink); border: 1px solid var(--border);
+      backdrop-filter: blur(14px); box-shadow: 0 16px 36px rgba(0,0,0,0.55);
+      padding: 10px 14px; border-radius: var(--r-md); min-width: 280px; max-width: 420px;
+      display: none; align-items: center; gap: 11px; z-index: 400;
+      animation: toastIn 0.22s var(--ease-out);
+    }
+    .toast-ic {
+      width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: rgba(74, 222, 128, 0.16); color: var(--ok);
+    }
+    .toast.alert .toast-ic { background: rgba(248, 113, 113, 0.18); color: var(--crit); }
+    .toast-body { flex: 1; min-width: 0; }
+    .toast-t { font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+    .toast-s { font-size: 11px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .toast-x {
+      width: 22px; height: 22px; border-radius: 50%; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0;
+    }
+    .toast-x:hover { background: rgba(255,255,255,0.1); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+    }
+  </style>
+</head>
+<body>
+  <div class="enclosure">
+    <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
+    <div class="hmi-screen">
+      <div class="toast" id="toast"></div>
+
+      <!-- 1. SPLASH -->
+      <div id="v-welcome" class="view active">
+        <div class="split-2col intro-full" id="splashSplit">
+          <div class="hero-pane" onclick="triggerSplashBurst()" style="cursor:pointer;">
+            <video autoplay muted loop playsinline><source src="./assets/video/splash-option1.mp4" type="video/mp4"></video>
+            <div class="hero-brand" id="splashBrand">
+              <div class="hero-letters"><span>A</span><span>U</span><span>R</span><span>A</span><span>S</span><span>P</span><span>I</span><span>N</span></div>
+              <div class="hero-sub-anim">Dream your yarn. We make it automate.</div>
+            </div>
+          </div>
+          <div class="right-pane" style="position:relative;">
+            <button class="close-btn" id="sndBtn1" onclick="toggleSound()" title="Toggle Sound" style="position:absolute;top:16px;right:16px;width:36px;height:36px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <div style="text-align:center;margin-bottom:24px;max-width:260px;">
+              <div style="font-size:var(--t-2xl);font-weight:700;letter-spacing:-0.02em;">Welcome</div>
+              <div style="font-size:var(--t-md);color:var(--muted);margin-top:6px;line-height:1.45;">Operator console ready. Sign in to continue.</div>
+            </div>
+            <button class="btn-primary" onclick="playSnd('chime');go('v-login')">Login</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. SIGN IN -->
+      <div id="v-login" class="view">
+        <div class="split-2col">
+          <div class="hero-pane">
+            <video autoplay muted loop playsinline><source src="./assets/video/splash-option1.mp4" type="video/mp4"></video>
+            <div class="hero-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="10"/></svg><span>AURASPIN</span></div>
+          </div>
+          <div class="right-pane">
+            <div class="form-box">
+              <div><h3>Sign In</h3><p class="sub">Select your role and enter your credentials.</p></div>
+              <div class="role-grid">
+                <button class="role-btn active" onclick="pickRole('Operator', this)">Operator</button>
+                <button class="role-btn" onclick="pickRole('Owner', this)">Owner</button>
+              </div>
+              <div class="ig"><label>User ID / Email</label><input class="inp" id="uid" value="OPERATOR"></div>
+              <div class="ig">
+                <label>Password</label>
+                <div class="inp-wrap">
+                  <input class="inp" id="pwd" type="password" value="12345678">
+                  <button type="button" class="eye-btn" onclick="const p=document.getElementById('pwd');p.type=p.type==='password'?'text':'password'">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span style="font-size:11px;color:var(--muted);">Requires at least 8 symbols.</span>
+              </div>
+              <button class="btn-primary" style="width:100%;" onclick="signIn()">Login</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. MAIN MENU (Minimal Top Bar: Logo + Time/WiFi, Illustrated Square Tiles, Borderless Bottom Tabs) -->
+      <div id="v-menu" class="view">
+        <div class="top-bar">
+          <div class="top-left">
+            <button class="profile-chip" aria-label="Open operator profile" onclick="openProfileSheet()"><span class="profile-chip-av" id="topAvatar">OP</span><span id="topUid">OPERATOR</span></button>
+          </div>
+          <div class="brand-lockup" onclick="go('v-welcome')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg><span class="brand-name">AURASPIN</span></div>
+          <div class="top-right">
+            <span id="liveClock" style="font-variant-numeric:tabular-nums;font-size:var(--t-sm);">--:--:-- IST</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            <button class="top-icon-btn" id="topAlarmBtn" onclick="openDetail('Alarm')" title="Alarms"><span class="dot" style="background:#f87171;"></span>2 Alarms</button>
+          </div>
+        </div>
+        <div class="menu-body" id="menuBody"></div>
+        <div class="bottom-dock">
+          <div class="cat-dock">
+            <button class="dock-tab active" onclick="setTab('yarn', this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M7 9c3 2 7 2 10 0M7 15c3-2 7-2 10 0"/></svg>Machines</button>
+            <button class="dock-tab" onclick="setTab('settings', this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3B. PROFILE SIDE SHEET -->
+      <div id="v-profile" class="view sheet-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="side-sheet">
+          <div class="top-bar">
+            <span class="top-crumb">Account</span>
+            <button class="close-btn" aria-label="Close account sheet" onclick="closeModal()">✕</button>
+          </div>
+          <div class="sheet-profile-head" id="sheetProfileHead"></div>
+          <div class="sheet-nav" id="sheetNav"></div>
+          <div class="sheet-foot">
+            <button class="dock-btn" style="width:100%;height:38px;" onclick="closeModal();go('v-login')">Log Off</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. MULTI COUNT RECIPE (In-Place Modal) -->
+      <div id="v-recipe" class="view modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal-sheet">
+          <div class="top-bar">
+            <span class="top-crumb" id="recTitle">Multi Count</span>
+            <div class="top-right"><span class="pill" id="recSavePill">Saved</span><button class="close-btn" aria-label="Close recipe dialog" onclick="closeModal()">✕</button></div>
+          </div>
+          <div class="recipe-wrap">
+          <div style="display:flex;flex-direction:column;gap:10px;overflow:hidden;">
+            <div class="card">
+              <div class="card-head"><span>Mode Settings</span><span style="font-size:11px;color:var(--muted);">Inches</span></div>
+              <div class="card-body">
+                <input class="r-inp" id="recNameInp" value="FLEXI_PATTERN_01" oninput="st.recipe.name=this.value;markDirty()">
+                <div class="signal-lane" onclick="toggleSig('autoRange')"><span>Auto Range</span><span class="sig-right"><span class="sig-val" id="sigAutoVal">100</span><span class="sig-pill on" id="sigAuto">ON</span></span></div>
+                <input class="r-inp" id="customRange" value="100" disabled oninput="st.recipe.customRange=this.value;document.getElementById('sigAutoVal').textContent=this.value||'100';markDirty()">
+                <div class="signal-lane" onclick="toggleSig('midVal')"><span>Mid Value</span><span class="sig-right"><span class="sig-val">1.25 / 3.50</span><span class="sig-pill on" id="sigMid">ON</span></span></div>
+              </div>
+            </div>
+            <div class="card" style="flex:1;">
+              <div class="card-head"><span>Pattern &amp; Machine</span></div>
+              <div class="card-body">
+                <div><div class="ruler-head"><span>Yarn Length Max</span><span id="rvYarn">35.0 in</span></div><input type="range" min="10" max="60" step="0.5" value="35" oninput="st.recipe.yarnMax=+this.value;document.getElementById('rvYarn').textContent=(+this.value).toFixed(1)+' in';markDirty()"></div>
+                <div><div class="ruler-head"><span>Slub Length Max</span><span id="rvSlub">8.0 in</span></div><input type="range" min="1" max="20" step="0.5" value="8" oninput="st.recipe.slubMax=+this.value;document.getElementById('rvSlub').textContent=(+this.value).toFixed(1)+' in';markDirty()"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div><div style="font-size:10.5px;color:var(--muted);margin-bottom:3px;">Draft</div><input class="r-inp" value="14.05" oninput="st.recipe.draft=+this.value||14.05;markDirty()"></div>
+                  <div><div style="font-size:10.5px;color:var(--muted);margin-bottom:3px;">TPI</div><input class="r-inp" value="20.82" oninput="st.recipe.tpi=+this.value||20.82;markDirty()"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span>Generated Pattern</span>
+              <div style="display:flex;gap:6px;">
+                <button class="dock-btn" style="height:28px;padding:0 12px;" onclick="genTable()">Generate</button>
+                <button class="dock-btn" style="height:28px;padding:0 12px;" onclick="genTable(true)">Randomize</button>
+                <button class="dock-btn" style="height:28px;padding:0 12px;" onclick="clearTable()">Clear</button>
+              </div>
+            </div>
+            <div id="recTableWrap" style="flex:1;overflow-y:auto;overscroll-behavior:contain;"></div>
+          </div>
+        </div>
+          <div class="bottom-dock" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);">
+            <button class="dock-btn" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="closeModal()">Close</button>
+            <button class="dock-btn" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="saveRec()">Save</button>
+            <button class="btn-primary" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="playSnd('success');toast('Simulation Started','FLEXI_PATTERN_01 · Running')"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>Run (Demo)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. MODULE DETAIL (In-Place Modal) -->
+      <div id="v-detail" class="view modal-overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal-sheet narrow">
+          <div class="top-bar">
+            <span class="top-crumb" id="detTitle">Module</span>
+            <div class="top-right"><span id="detActions" style="display:inline-flex;align-items:center;gap:8px;"></span><button class="close-btn" aria-label="Close module dialog" onclick="closeModal()">✕</button></div>
+          </div>
+          <div class="detail-wrap" id="detBody"></div>
+          <div class="bottom-dock" style="justify-content:flex-end;gap:10px;border-top:1px solid var(--border);">
+            <button class="dock-btn" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="closeModal()">Close</button>
+            <span id="detFooterActions" style="display:inline-flex;align-items:center;gap:10px;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bezel-footer"><div class="bezel-logo">AURASPIN<span>®</span></div></div>
+  </div>
+
+  <script>
+    const st = {
+      tab: 'yarn', role: 'Operator', selected: 'Multi Count', rpm: 1050, running: true, autoRange: true, midVal: true, rows: [],
+      brightness: 100, autoLogout: true, slubServo: true, opticalSensor: true,
+      params: { targetRpm: 1050, baseDraft: 14.05, ppr: 2048, overfeed: 240 },
+      recipe: { name: 'FLEXI_PATTERN_01', customRange: 100, yarnMax: 35, slubMax: 8, draft: 14.05, tpi: 20.82 },
+      alarms: [
+        { id: 1, sev: 'Critical', machine: 'Ring Frame #04 · Zone B', msg: 'Slub Servo Tension Drift (+14%)', time: '14:48:12', ack: false },
+        { id: 2, sev: 'Warning', machine: 'Ring Frame #04 · Sensor 2', msg: 'Optical Slub Sensor Dust Warning', time: '14:32:05', ack: false }
+      ],
+      backups: [{ name: 'BACKUP_2026_11_16_1400.aura', size: '2.4 MB', recipes: 18 }, { name: 'BACKUP_2026_11_15_2200.aura', size: '2.3 MB', recipes: 17 }],
+      maint: [{ task: 'Drive Belt Tension Check', due: 'In 48 hrs', done: false }, { task: 'Optical Slub Sensor Cleaning', due: 'Due Today', done: false }, { task: 'Servo Gearbox Lubrication', due: 'In 120 hrs', done: true }],
+      logs: [{ time: '14:52', user: 'OPERATOR', mod: 'Multi Count', ev: 'Generated pattern lines' }, { time: '14:48', user: 'SYSTEM', mod: 'Alarm', ev: 'Zone B tension alert' }]
+    };
+    function nowIST(withSec = false) {
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit',
+        ...(withSec ? { second: '2-digit' } : {}), hour12: true
+      }).format(new Date()).toUpperCase() + ' IST';
+    }
+    function tickClock() {
+      const el = document.getElementById('liveClock');
+      if (el) el.textContent = nowIST(true);
+    }
+    function logEvent(mod, ev) {
+      st.logs.unshift({ time: nowIST(false).replace(' IST',''), user: st.role.toUpperCase(), mod, ev });
+    }
+    function updateTopAlarms() {
+      const btn = document.getElementById('topAlarmBtn');
+      if (!btn) return;
+      const active = st.alarms.filter(a => !a.ack).length;
+      btn.innerHTML = active > 0
+        ? `<span class="dot" style="background:#f87171;"></span>${active} Alarm${active > 1 ? 's' : ''}`
+        : `<span style="color:var(--muted);">No Alarms</span>`;
+    }
+
+    const groups = {
+      yarn: { label: 'Machines', items: ['Slub','Reverse Slub','Injection Slub','Multi Count','Multi Twist','Tri Colour','Mosaic','Duo Slub','Trio Slub','Grindle Vario','Grindle Injection','Core Yarn','Grindle Yarn','Plain Yarn'] },
+      settings: { label: 'Machine & Settings', items: ['Alarm','Status','Machine Control','Machine Parameter','Graph','Running Parameter','Remote','Slub Calculator','Settings','Backup & Restore','Maintenance','Activity Log'] },
+      account: { label: 'Account', items: ['User Management','Owner Mobile','Help / FAQ','About Us','Log Off'] }
+    };
+
+    const iconMap = {
+      'Slub': '<ellipse cx="8" cy="12" rx="4" ry="7"/><ellipse cx="16" cy="12" rx="4" ry="7"/>',
+      'Reverse Slub': '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+      'Injection Slub': '<path d="M18 2l4 4M17 7l3-3M19 9L8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5l4 4z"/><path d="M2 22l3-3"/>',
+      'Multi Count': '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/>',
+      'Multi Twist': '<path d="M4 7c4 0 4 10 8 10s4-10 8-10"/><path d="M4 17c4 0 4-10 8-10s4 10 8 10"/>',
+      'Tri Colour': '<circle cx="12" cy="7" r="3.5"/><circle cx="7.5" cy="15.5" r="3.5"/><circle cx="16.5" cy="15.5" r="3.5"/>',
+      'Mosaic': '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+      'Duo Slub': '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+      'Trio Slub': '<circle cx="6.5" cy="12" r="3.5"/><circle cx="12" cy="12" r="3.5"/><circle cx="17.5" cy="12" r="3.5"/>',
+      'Grindle Vario': '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+      'Grindle Injection': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      'Core Yarn': '<rect x="6" y="3" width="12" height="18" rx="2"/><line x1="12" y1="7" x2="12" y2="17"/>',
+      'Grindle Yarn': '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/>',
+      'Plain Yarn': '<circle cx="12" cy="12" r="6"/><line x1="4" y1="12" x2="20" y2="12"/>',
+      'Alarm': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      'Status': '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+      'Machine Control': '<rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="10" r="2.5"/><line x1="9" y1="17" x2="15" y2="17"/>',
+      'Machine Parameter': '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+      'Graph': '<line x1="3" y1="20" x2="21" y2="20"/><polyline points="4 16 9 10 14 13 20 5"/>',
+      'Running Parameter': '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+      'Remote': '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+      'Slub Calculator': '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="16" x2="16" y2="16"/>',
+      'Settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      'Backup & Restore': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+      'Maintenance': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+      'Activity Log': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+      'User Management': '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      'Owner Mobile': '<rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+      'Help / FAQ': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      'About Us': '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+      'Log Off': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+    };
+
+    const pal = [
+      ['#34d399','#059669'],['#60a5fa','#1d4ed8'],['#a78bfa','#6d28d9'],['#fb7185','#be123c'],
+      ['#94a3b8','#334155'],['#22d3ee','#0e7490'],['#fbbf24','#d97706']
+    ];
+    function richTileArt(name, idx) {
+      const [c1, c2] = (name === 'Alarm' || name === 'Log Off') ? ['#f87171','#b91c1c'] : (name === 'Status' ? ['#4ade80','#15803d'] : pal[idx % pal.length]);
+      const gid = 'g' + idx + name.replace(/\W/g,'');
+      let fg = `<circle cx="40" cy="40" r="18" fill="rgba(255,255,255,0.92)"/><circle cx="40" cy="40" r="8" fill="${c2}" opacity="0.5"/>`;
+      if (name === 'Slub' || name === 'Duo Slub') fg = `<ellipse cx="29" cy="42" rx="11" ry="18" fill="#fff" opacity="0.92"/><ellipse cx="51" cy="42" rx="11" ry="18" fill="#fff" opacity="0.78"/><ellipse cx="29" cy="26" rx="7" ry="3" fill="${c2}" opacity="0.35"/>`;
+      else if (name === 'Reverse Slub') fg = `<path d="M22 33h30l-7-7M58 47H28l7 7" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+      else if (name === 'Injection Slub' || name === 'Grindle Injection') fg = `<polygon points="44,16 24,44 39,44 36,64 56,36 41,36" fill="#fff"/>`;
+      else if (name === 'Multi Count') fg = `<circle cx="40" cy="40" r="21" fill="rgba(255,255,255,0.28)"/><circle cx="40" cy="40" r="14" fill="rgba(255,255,255,0.55)"/><circle cx="40" cy="40" r="7" fill="#fff"/>`;
+      else if (name === 'Multi Twist') fg = `<path d="M18 28c11 0 11 24 22 24s11-24 22-24" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M18 52c11 0 11-24 22-24s11 24 22 24" stroke="rgba(255,255,255,0.55)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+      else if (name === 'Tri Colour' || name === 'Trio Slub') fg = `<circle cx="40" cy="27" r="10" fill="#fff"/><circle cx="28" cy="49" r="10" fill="rgba(255,255,255,0.85)"/><circle cx="52" cy="49" r="10" fill="rgba(255,255,255,0.68)"/>`;
+      else if (name === 'Mosaic') fg = `<rect x="19" y="19" width="18" height="18" rx="4" fill="#fff"/><rect x="43" y="19" width="18" height="18" rx="4" fill="rgba(255,255,255,0.7)"/><rect x="19" y="43" width="18" height="18" rx="4" fill="rgba(255,255,255,0.7)"/><rect x="43" y="43" width="18" height="18" rx="4" fill="#fff"/>`;
+      else if (name === 'Core Yarn' || name === 'Grindle Vario') fg = `<rect x="24" y="16" width="32" height="48" rx="7" fill="rgba(255,255,255,0.35)"/><rect x="34" y="22" width="12" height="36" rx="4" fill="#fff"/>`;
+      else if (name === 'Alarm') fg = `<path d="M40 16c-10 0-16 7-16 17v11l-5 6h42l-5-6V33c0-10-6-17-16-17z" fill="#fff"/><circle cx="40" cy="57" r="5" fill="rgba(255,255,255,0.85)"/>`;
+      else if (name === 'Status') fg = `<rect x="16" y="22" width="48" height="36" rx="7" fill="rgba(255,255,255,0.22)"/><polyline points="20,42 30,42 35,28 43,52 49,38 60,38" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      else if (name === 'Settings' || name === 'Machine Parameter') fg = `<circle cx="40" cy="40" r="19" fill="rgba(255,255,255,0.35)"/><circle cx="40" cy="40" r="12" fill="#fff"/><circle cx="40" cy="40" r="5" fill="${c2}"/>`;
+      else if (name === 'Graph') fg = `<rect x="20" y="42" width="10" height="18" rx="3" fill="rgba(255,255,255,0.7)"/><rect x="35" y="30" width="10" height="30" rx="3" fill="rgba(255,255,255,0.85)"/><rect x="50" y="20" width="10" height="40" rx="3" fill="#fff"/>`;
+      else if (name === 'Machine Control') fg = `<rect x="24" y="16" width="32" height="48" rx="8" fill="rgba(255,255,255,0.28)"/><circle cx="40" cy="31" r="7" fill="#4ade80"/><circle cx="40" cy="49" r="7" fill="#f87171"/>`;
+      else if (name === 'Slub Calculator') fg = `<rect x="22" y="16" width="36" height="48" rx="7" fill="rgba(255,255,255,0.28)"/><rect x="28" y="22" width="24" height="10" rx="3" fill="#fff"/><circle cx="32" cy="42" r="3" fill="#fff"/><circle cx="40" cy="42" r="3" fill="#fff"/><circle cx="48" cy="42" r="3" fill="#fff"/><circle cx="32" cy="52" r="3" fill="#fff"/><circle cx="40" cy="52" r="3" fill="#fff"/><circle cx="48" cy="52" r="3" fill="#fff"/>`;
+      else if (name === 'User Management' || name === 'Owner Mobile') fg = `<circle cx="40" cy="29" r="10" fill="#fff"/><path d="M22 57c0-9 8-15 18-15s18 6 18 15" fill="rgba(255,255,255,0.88)"/>`;
+      else if (name === 'Log Off') fg = `<circle cx="40" cy="40" r="17" stroke="#fff" stroke-width="5" fill="none"/><line x1="40" y1="18" x2="40" y2="38" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+      else fg = `<g stroke="#fff" stroke-width="2.2" fill="rgba(255,255,255,0.18)" transform="translate(16,16) scale(2)">${iconMap[name] || ''}</g>`;
+      return `<svg viewBox="0 0 80 80"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="80" height="80" fill="url(#${gid})"/><ellipse cx="40" cy="10" rx="36" ry="14" fill="rgba(255,255,255,0.18)"/>${fg}</svg>`;
+    }
+
+    function mkTile(name, isYarn, idx=0) {
+      const div = document.createElement('div');
+      div.className = 'tile-card' + (st.selected === name ? ' selected' : '');
+      div.setAttribute('role', 'button'); div.setAttribute('tabindex', '0');
+      div.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); div.click(); } };
+      div.style.setProperty('--i', idx);
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const activeAlarms = st.alarms.filter(x => !x.ack).length;
+      const badge = name === 'Alarm' ? (activeAlarms ? `<span class="tile-badge">${activeAlarms}</span>` : '') : (name === 'Status' ? '<span class="tile-badge ok">OK</span>' : '');
+      const visual = isYarn
+        ? `<img src="assets/tiles-v1/${slug}.png" alt="${name}">`
+        : `<svg viewBox="0 0 24 24">${iconMap[name] || ''}</svg>`;
+      div.innerHTML = `${badge}<div class="tile-icon-box${isYarn ? '' : ' is-icon'}">${visual}</div><div class="tile-lbl">${name}</div>`;
+      div.onclick = () => {
+        st.selected = name; renderMenu();
+        if (name === 'Log Off') { go('v-login'); return; }
+        if (isYarn) { document.getElementById('recTitle').textContent = name; openModal('v-recipe'); }
+        else openDetail(name);
+      };
+      return div;
+    }
+
+    function renderMenu() {
+      const body = document.getElementById('menuBody'); body.innerHTML = '';
+      const g = groups[st.tab];
+      const hdr = document.createElement('div'); hdr.className = 'menu-head-row';
+      hdr.innerHTML = `<h2 class="menu-title">${g.label}</h2>`;
+      body.appendChild(hdr);
+
+      const grid = document.createElement('div');
+      grid.className = 'tile-grid-uniform ' + (st.tab === 'yarn' ? 'cols-7' : 'cols-6');
+      g.items.forEach((name, idx) => grid.appendChild(mkTile(name, st.tab === 'yarn', idx)));
+      body.appendChild(grid);
+    }
+
+    function openProfileSheet() {
+      const uidVal = document.getElementById('uid').value || st.role.toUpperCase();
+      document.getElementById('topAvatar').textContent = uidVal.slice(0,2);
+      document.getElementById('topUid').textContent = uidVal;
+      document.getElementById('sheetProfileHead').innerHTML = `<div class="acc-avatar">${uidVal.slice(0,2)}</div><div class="acc-meta"><div class="acc-name">${uidVal} · ${st.role}</div><div class="acc-sub">Ring Frame #04 · Shift A · v4.08</div></div>`;
+      const nav = document.getElementById('sheetNav'); nav.innerHTML = '';
+      groups.account.items.filter(x => x !== 'Log Off').forEach(name => {
+        const isOpen = st.openProfAcc === name;
+        const item = document.createElement('div');
+        item.className = 'acc-item' + (isOpen ? ' open' : '');
+        item.innerHTML = `<button class="acc-head" aria-expanded="${isOpen}" style="padding:10px 12px;"><span class="acc-head-l"><svg viewBox="0 0 24 24">${iconMap[name] || ''}</svg><span>${name}</span></span><svg class="acc-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button><div class="acc-panel" style="padding:10px 12px;"></div>`;
+        item.querySelector('.acc-head').onclick = () => {
+          st.openProfAcc = st.openProfAcc === name ? null : name;
+          openProfileSheet();
+        };
+        if (st.openProfAcc === name) renderDetailInto(name, item.querySelector('.acc-panel'));
+        nav.appendChild(item);
+      });
+      openModal('v-profile');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal() { document.querySelectorAll('.modal-overlay, .sheet-overlay').forEach(m=>m.classList.remove('active')); }
+    function setTab(t, btn) { st.tab = t; document.querySelectorAll('.dock-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); playSnd('tab'); renderMenu(); }
+    function go(id) { closeModal(); document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function pickRole(r, btn) { st.role = r; document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); document.getElementById('uid').value = r.toUpperCase(); }
+    function signIn() {
+      playSnd('success');
+      const uidVal = document.getElementById('uid').value || st.role.toUpperCase();
+      document.getElementById('topAvatar').textContent = uidVal.slice(0,2);
+      document.getElementById('topUid').textContent = uidVal;
+      if (st.role === 'Owner') { openDetail('Owner Mobile'); return; }
+      go('v-menu'); renderMenu(); toast('Signed in as ' + st.role);
+    }
+
+    function genTable(rand=false) {
+      const baseTpi = st.recipe.tpi || 20.82;
+      const maxLen = st.recipe.yarnMax || 35;
+      st.rows = Array.from({length: 8}, (_,i)=>({ sl: i+1, tpi: (baseTpi - 1.5 + Math.random()*3.5).toFixed(2), len: (8 + Math.random()*(maxLen - 8)).toFixed(2), cnt: (28+Math.random()*4).toFixed(1) }));
+      renderRecTable(); markDirty(); logEvent(document.getElementById('recTitle').textContent || 'Recipe', rand ? 'Randomized pattern rows' : 'Generated pattern rows'); toast(rand ? 'Randomized 8 rows' : 'Generated 8 rows');
+    }
+    function clearTable() { st.rows = []; renderRecTable(); markDirty(); logEvent(document.getElementById('recTitle').textContent || 'Recipe', 'Cleared pattern rows'); }
+    function renderRecTable() {
+      const w = document.getElementById('recTableWrap');
+      if (!st.rows.length) { w.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);">No pattern lines.<br><br><button class="btn-primary" style="height:36px;" onclick="genTable()">Generate</button></div>'; return; }
+      w.innerHTML = `<table class="data-table"><thead><tr><th>SlNo</th><th>Tpi</th><th>Length</th><th>Count</th></tr></thead><tbody>${st.rows.map((r,i)=>`<tr class="${i===0?'selected':''}" onclick="this.parentElement.querySelectorAll('tr').forEach(x=>x.classList.remove('selected'));this.classList.add('selected')"><td>${r.sl}</td><td>${r.tpi}</td><td>${r.len}</td><td>${r.cnt}</td></tr>`).join('')}</tbody></table>`;
+    }
+    function markDirty() { const p = document.getElementById('recSavePill'); p.textContent = 'Unsaved'; p.style.color = 'var(--warn)'; p.style.borderColor = 'rgba(251,191,36,0.35)'; }
+    function saveRec() { const p = document.getElementById('recSavePill'); p.textContent = 'Saved'; p.style.color = 'var(--ok)'; p.style.borderColor = 'rgba(74,222,128,0.35)'; playSnd('success'); logEvent(document.getElementById('recTitle').textContent || 'Recipe', 'Saved ' + st.recipe.name); toast('Recipe Saved', document.getElementById('recTitle').textContent + ' · ' + st.recipe.name); }
+    function toggleSig(w) {
+      if (w==='autoRange') { st.autoRange=!st.autoRange; const e=document.getElementById('sigAuto'); e.textContent=st.autoRange?'ON':'OFF'; e.className='sig-pill '+(st.autoRange?'on':'off'); document.getElementById('customRange').disabled=st.autoRange; }
+      else { st.midVal=!st.midVal; const e=document.getElementById('sigMid'); e.textContent=st.midVal?'ON':'OFF'; e.className='sig-pill '+(st.midVal?'on':'off'); }
+      markDirty();
+    }
+
+    function openDetail(name) {
+      if (name === 'Alarm') playSnd('alert');
+      document.getElementById('detTitle').textContent = name;
+      renderDetail(name);
+      openModal('v-detail');
+    }
+    function renderDetail(name) {
+      const act = document.getElementById('detActions');
+      const foot = document.getElementById('detFooterActions');
+      act.innerHTML = '';
+      if (foot) foot.innerHTML = '';
+      renderDetailInto(name, document.getElementById('detBody'), act, foot);
+    }
+    function renderDetailInto(name, b, act = null, foot = null) {
+      if (name === 'Alarm') {
+        const activeCount = st.alarms.filter(x=>!x.ack).length;
+        if (act) act.innerHTML = activeCount > 0 ? `<span class="pill alert">${activeCount} Active</span>` : `<span class="pill" style="color:var(--ok);">All Clear</span>`;
+        if (foot && activeCount > 0) foot.innerHTML = `<button class="btn-primary" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="st.alarms.forEach(a=>a.ack=true);updateTopAlarms();renderMenu();renderDetail('Alarm');logEvent('Alarm','Cleared all alarms');toast('All Alarms Cleared','All active faults acknowledged')">Clear All</button>`;
+        b.innerHTML = `<table class="data-table"><thead><tr><th>Severity</th><th>Zone</th><th>Message</th><th>Time</th><th>Status</th><th>Action</th></tr></thead><tbody>${st.alarms.map(a=>`<tr><td>${a.sev}</td><td style="white-space:nowrap;">${a.machine.replace('Ring Frame #04 · ','')}</td><td>${a.msg}</td><td style="white-space:nowrap;">${a.time}</td><td>${a.ack?'Cleared':'Active'}</td><td>${!a.ack?`<button class="dock-btn" style="height:26px;padding:0 10px;" onclick="st.alarms.find(x=>x.id===${a.id}).ack=true;updateTopAlarms();renderMenu();renderDetail('Alarm');logEvent('Alarm','Cleared ${a.machine}');toast('Alarm Cleared','${a.machine} · ${a.msg}')">Clear</button>`:'—'}</td></tr>`).join('')}</tbody></table>`;
+      } else if (name === 'Status') {
+        b.innerHTML = `<div class="kpi-3"><div class="kpi-card"><div class="kpi-l">State</div><div class="kpi-v">${st.running?'RUNNING':'STOPPED'}</div></div><div class="kpi-card"><div class="kpi-l">Spindle RPM</div><div class="kpi-v">${st.rpm}</div></div><div class="kpi-card"><div class="kpi-l">Efficiency</div><div class="kpi-v">94.2%</div></div></div><div class="signal-lane"><span>Zone A — Main Drafting Servo</span><span class="sig-pill on">NORMAL</span></div><div class="signal-lane"><span>Zone B — Fancy Slub Injection</span><span class="sig-pill on">ACTIVE</span></div>`;
+      } else if (name === 'Machine Control') {
+        if (act) act.innerHTML = `<span class="pill" style="color:${st.running?'var(--ok)':'var(--muted)'};">${st.running?'RUNNING · '+st.rpm+' RPM':'STOPPED'}</span>`;
+        b.innerHTML = `<div class="kpi-2"><button class="dock-btn" style="height:42px;font-size:var(--t-md);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;${st.running?'background:#fff;color:#000;border-color:#fff;':''}" onclick="st.running=true;st.rpm=st.params.targetRpm;logEvent('Machine Control','Drive started');renderDetail('Machine Control');toast('Drive Started','DEMO · '+st.rpm+' RPM')"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>Start</button><button class="dock-btn" style="height:42px;font-size:var(--t-md);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;${!st.running?'background:#fff;color:#000;border-color:#fff;':''}" onclick="st.running=false;st.rpm=0;logEvent('Machine Control','Drive stopped');renderDetail('Machine Control');toast('Drive Stopped','DEMO · 0 RPM','alert')"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>Stop</button></div><div class="signal-lane" onclick="st.slubServo=!st.slubServo;renderDetail('Machine Control')"><span>Slub Servo Enable</span><span class="sig-pill ${st.slubServo?'on':'off'}">${st.slubServo?'ON':'OFF'}</span></div><div class="signal-lane" onclick="st.opticalSensor=!st.opticalSensor;renderDetail('Machine Control')"><span>Optical Break Sensor</span><span class="sig-pill ${st.opticalSensor?'on':'off'}">${st.opticalSensor?'ON':'OFF'}</span></div>`;
+      } else if (name === 'Machine Parameter') {
+        if (foot) foot.innerHTML = `<button class="btn-primary" style="height:36px;padding:0 20px;font-size:var(--t-md);font-weight:600;" onclick="st.params.targetRpm=+document.getElementById('mpRpm').value||1050;st.params.baseDraft=+document.getElementById('mpDraft').value||14.05;st.params.ppr=+document.getElementById('mpPpr').value||2048;st.params.overfeed=+document.getElementById('mpOver').value||240;if(st.running)st.rpm=st.params.targetRpm;logEvent('Machine Parameter','Updated calibration');toast('Parameters Saved','Target '+st.params.targetRpm+' RPM · Draft '+st.params.baseDraft)">Save</button>`;
+        b.innerHTML = `<div class="kpi-2"><div><div style="font-size:var(--t-xs);color:var(--muted);margin-bottom:4px;">Target RPM</div><input id="mpRpm" class="r-inp" value="${st.params.targetRpm}"></div><div><div style="font-size:var(--t-xs);color:var(--muted);margin-bottom:4px;">Base Draft</div><input id="mpDraft" class="r-inp" value="${st.params.baseDraft}"></div><div><div style="font-size:var(--t-xs);color:var(--muted);margin-bottom:4px;">Encoder PPR</div><input id="mpPpr" class="r-inp" value="${st.params.ppr}"></div><div><div style="font-size:var(--t-xs);color:var(--muted);margin-bottom:4px;">Max Overfeed %</div><input id="mpOver" class="r-inp" value="${st.params.overfeed}"></div></div>`;
+      } else if (name === 'Graph') {
+        if (act) act.innerHTML = `<span class="pill">Avg 1,042 RPM · Peak 1,084</span>`;
+        b.innerHTML = `<svg viewBox="0 0 600 190" style="width:100%;height:190px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);"><defs><linearGradient id="gFill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A78BFA" stop-opacity="0.28"/><stop offset="100%" stop-color="#A78BFA" stop-opacity="0"/></linearGradient></defs><line x1="44" y1="35" x2="580" y2="35" stroke="rgba(255,255,255,0.08)"/><line x1="44" y1="85" x2="580" y2="85" stroke="rgba(255,255,255,0.08)"/><line x1="44" y1="135" x2="580" y2="135" stroke="rgba(255,255,255,0.08)"/><text x="8" y="39" fill="rgba(255,255,255,0.45)" font-size="10">1100</text><text x="8" y="89" fill="rgba(255,255,255,0.45)" font-size="10">1050</text><text x="8" y="139" fill="rgba(255,255,255,0.45)" font-size="10">1000</text><polygon fill="url(#gFill1)" points="44,130 111,100 178,112 245,72 312,88 379,58 446,70 513,44 580,52 580,155 44,155"/><polyline fill="none" stroke="#A78BFA" stroke-width="2.5" points="44,130 111,100 178,112 245,72 312,88 379,58 446,70 513,44 580,52"/><text x="44" y="176" fill="rgba(255,255,255,0.45)" font-size="10">13:00</text><text x="300" y="176" fill="rgba(255,255,255,0.45)" font-size="10">14:00</text><text x="552" y="176" fill="rgba(255,255,255,0.45)" font-size="10">15:00</text></svg>`;
+      } else if (name === 'Running Parameter') {
+        b.innerHTML = `<table class="data-table"><thead><tr><th>Time</th><th>Recipe</th><th>RPM</th><th>TPI</th><th>Eff</th></tr></thead><tbody><tr><td>14:30</td><td>FLEXI_PATTERN_01</td><td>1052</td><td>20.8</td><td>94.6%</td></tr><tr><td>14:00</td><td>FLEXI_PATTERN_01</td><td>1048</td><td>20.8</td><td>94.1%</td></tr><tr><td>13:30</td><td>SLUB_CLASSIC_04</td><td>1020</td><td>19.5</td><td>93.8%</td></tr></tbody></table>`;
+      } else if (name === 'Remote') {
+        b.innerHTML = `<div class="kpi-3"><div class="kpi-card"><div class="kpi-l">PLC IP</div><div class="kpi-v" style="font-size:var(--t-lg);">192.168.10.42</div></div><div class="kpi-card"><div class="kpi-l">Gateway</div><div class="kpi-v" style="font-size:var(--t-lg);">ONLINE (4ms)</div></div><div class="kpi-card"><div class="kpi-l">Telemetry</div><div class="kpi-v" style="font-size:var(--t-lg);">MQTT TLS</div></div></div>`;
+      } else if (name === 'Slub Calculator') {
+        if (act) act.innerHTML = `<span class="pill">TPI = TM × √Ne</span>`;
+        b.innerHTML = `<div class="kpi-3" style="align-items:stretch;"><div class="kpi-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="kpi-l">Count (Ne)</div><input id="scN" class="r-inp" style="height:40px;font-size:var(--t-lg);font-weight:700;" value="30" oninput="calcS()"></div><div class="kpi-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div class="kpi-l">TM</div><input id="scT" class="r-inp" style="height:40px;font-size:var(--t-lg);font-weight:700;" value="3.8" oninput="calcS()"></div><div class="kpi-card" style="display:flex;flex-direction:column;justify-content:space-between;border-color:var(--border-hi);"><div class="kpi-l">Calculated TPI</div><div class="kpi-v" id="scOut" style="font-size:var(--t-2xl);line-height:1;">20.81</div></div></div>`;
+      } else if (name === 'Settings') {
+        if (foot) foot.innerHTML = `<button class="btn-primary" style="height:36px;padding:0 20px;" onclick="logEvent('Settings','Brightness '+st.brightness+'% · Audio '+(sndOn?'ON':'OFF'));toast('Preferences Applied','Brightness '+st.brightness+'% · Audio '+(sndOn?'ON':'OFF'))">Apply</button>`;
+        b.innerHTML = `<div class="ruler-head"><span>Display Brightness</span><span id="brVal">${st.brightness}%</span></div><input type="range" min="40" max="100" value="${st.brightness}" oninput="st.brightness=+this.value;document.getElementById('brVal').textContent=this.value+'%';document.querySelector('.hmi-frame').style.filter='brightness('+this.value+'%)'"><div class="signal-lane" onclick="sndOn=!sndOn;renderDetail('Settings');toast('Touch Audio',sndOn?'Enabled':'Muted')"><span>Touch Audio Feedback</span><span class="sig-pill ${sndOn?'on':'off'}">${sndOn?'ON':'OFF'}</span></div><div class="signal-lane" onclick="st.autoLogout=!st.autoLogout;renderDetail('Settings')"><span>Auto-Logout Idle (30m)</span><span class="sig-pill ${st.autoLogout?'on':'off'}">${st.autoLogout?'ON':'OFF'}</span></div>`;
+      } else if (name === 'Backup & Restore') {
+        if (foot) foot.innerHTML = `<button class="btn-primary" style="height:36px;padding:0 20px;" onclick="const nm='BACKUP_'+new Date().toTimeString().slice(0,5).replace(':','')+'.aura';st.backups.unshift({name:nm,size:'2.4 MB',recipes:18});logEvent('Backup & Restore','Created '+nm);renderDetail('Backup & Restore');toast('Backup Created',nm+' · 2.4 MB')">+ Create</button>`;
+        b.innerHTML = `<table class="data-table"><thead><tr><th>Archive</th><th>Size</th><th>Recipes</th><th>Action</th></tr></thead><tbody>${st.backups.map(x=>`<tr><td>${x.name}</td><td>${x.size}</td><td>${x.recipes}</td><td><button class="dock-btn" style="height:26px;" onclick="logEvent('Backup & Restore','Restored ${x.name}');toast('Backup Restored','${x.name}')">Restore</button></td></tr>`).join('')}</tbody></table>`;
+      } else if (name === 'Maintenance') {
+        b.innerHTML = `<table class="data-table"><thead><tr><th>Task</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>${st.maint.map((m,i)=>`<tr><td>${m.task}</td><td>${m.due}</td><td>${m.done?'Done':'Pending'}</td><td><button class="dock-btn" style="height:26px;" onclick="st.maint[${i}].done=!st.maint[${i}].done;logEvent('Maintenance','Toggled ${m.task}');renderDetail('Maintenance')">Toggle</button></td></tr>`).join('')}</tbody></table>`;
+      } else if (name === 'Activity Log') {
+        b.innerHTML = `<table class="data-table"><thead><tr><th>Time</th><th>User</th><th>Module</th><th>Event</th></tr></thead><tbody>${st.logs.map(l=>`<tr><td>${l.time}</td><td>${l.user}</td><td>${l.mod}</td><td>${l.ev}</td></tr>`).join('')}</tbody></table>`;
+      } else if (name === 'User Management') {
+        b.innerHTML = `<div class="kv-row"><span class="kv-k">OPERATOR</span><span class="kv-v">Run Recipes · Ack</span></div><div class="kv-row"><span class="kv-k">OWNER</span><span class="kv-v">Read-Only Mobile</span></div>`;
+      } else if (name === 'Owner Mobile') {
+        b.innerHTML = `<div class="kv-row"><span class="kv-k">Machine State</span><span class="kv-v">${st.running?'RUNNING':'STOPPED'} · ${st.rpm} RPM</span></div><div class="kv-row"><span class="kv-k">Active Alarms</span><span class="kv-v">${st.alarms.filter(x=>!x.ack).length} · ${nowIST(false)}</span></div>`;
+      } else if (name === 'Help / FAQ') {
+        b.innerHTML = `<div class="kv-row"><span class="kv-k">1. Select Machine</span><span class="kv-v">Tap tile in grid</span></div><div class="kv-row"><span class="kv-k">2. Tune &amp; Generate</span><span class="kv-v">Sliders → Generate</span></div><div class="kv-row"><span class="kv-k">3. Save &amp; Run</span><span class="kv-v">Save → Run (Demo)</span></div>`;
+      } else {
+        b.innerHTML = `<div class="kv-row"><span class="kv-k">System</span><span class="kv-v">AuraSpin Technologies</span></div><div class="kv-row"><span class="kv-k">Controller</span><span class="kv-v">AURA FLEXI #04 · v4.08</span></div>`;
+      }
+    }
+    function calcS() { const n=+document.getElementById('scN').value||30, t=+document.getElementById('scT').value||3.8; document.getElementById('scOut').textContent=(t*Math.sqrt(n)).toFixed(2); }
+    let tt;
+    function toast(title, sub = '', type = 'ok') {
+      const e = document.getElementById('toast');
+      const ic = type === 'alert'
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+      e.className = 'toast' + (type === 'alert' ? ' alert' : '');
+      e.innerHTML = `<div class="toast-ic">${ic}</div><div class="toast-body"><div class="toast-t">${title}</div>${sub ? `<div class="toast-s">${sub}</div>` : ''}</div><button class="toast-x" onclick="document.getElementById('toast').style.display='none'">✕</button>`;
+      e.style.display = 'flex';
+      clearTimeout(tt);
+      tt = setTimeout(() => { e.style.display = 'none'; }, 2800);
+    }
+
+    // ─── Web Audio API HMI Sound Engine + Splash Interaction ───
+    let sndOn = true, actx = null;
+    function getCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+    function playSnd(type = 'tap') {
+      if (!sndOn) return;
+      try {
+        const ctx = getCtx(), now = ctx.currentTime;
+        const tone = (freq, dur, delay = 0, wave = 'sine', vol = 0.06, endFreq = null) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = wave;
+          o.frequency.setValueAtTime(freq, now + delay);
+          if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
+          g.gain.setValueAtTime(0.001, now + delay);
+          g.gain.linearRampToValueAtTime(vol, now + delay + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + delay); o.stop(now + delay + dur + 0.01);
+        };
+        if (type === 'chime') {
+          tone(523.25, 0.24, 0, 'sine', 0.065);
+          tone(659.25, 0.26, 0.07, 'sine', 0.06);
+          tone(783.99, 0.32, 0.14, 'triangle', 0.055);
+          tone(987.77, 0.42, 0.22, 'sine', 0.045);
+        } else if (type === 'success') {
+          tone(587.33, 0.14, 0, 'sine', 0.055);
+          tone(880, 0.24, 0.08, 'sine', 0.06);
+        } else if (type === 'tab') {
+          tone(440, 0.06, 0, 'sine', 0.04);
+          tone(554.37, 0.07, 0.035, 'sine', 0.04);
+        } else if (type === 'alert') {
+          tone(520, 0.1, 0, 'triangle', 0.06);
+          tone(440, 0.14, 0.11, 'triangle', 0.055);
+        } else if (type === 'back') {
+          tone(540, 0.055, 0, 'sine', 0.04, 380);
+        } else {
+          tone(680, 0.038, 0, 'sine', 0.038, 420);
+        }
+      } catch (_) {}
+    }
+    function toggleSound() {
+      sndOn = !sndOn;
+      const b = document.getElementById('sndBtn1');
+      if (b) b.innerHTML = sndOn
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+      if (sndOn) playSnd('tap');
+    }
+    function triggerSplashBurst() {
+      const el = document.getElementById('splashBrand');
+      el.classList.add('burst');
+      playSnd('chime');
+      document.getElementById('splashSplit')?.classList.remove('intro-full');
+      setTimeout(() => el.classList.remove('burst'), 380);
+    }
+    setTimeout(() => document.getElementById('splashSplit')?.classList.remove('intro-full'), 1350);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); playSnd('back'); } });
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.close-btn')) { playSnd('back'); return; }
+      if (e.target.closest('.dock-tab, #splashBrand')) return;
+      if (e.target.closest('button, .tile-card, .acc-btn-card, .signal-lane, .pill.alert')) playSnd('tap');
+    });
+
+    renderMenu(); genTable(); updateTopAlarms(); tickClock(); setInterval(tickClock, 1000);
+  </script>
+</body>
+</html>
