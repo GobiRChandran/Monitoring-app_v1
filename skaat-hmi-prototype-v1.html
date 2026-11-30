@@ -107,7 +107,10 @@
     }
 
     .view { width: 100%; height: 100%; position: absolute; inset: 0; display: none; flex-direction: column; background: var(--bg); overflow: hidden; }
-    .view.active { display: flex; animation: viewIn 0.2s var(--ease-out); }
+    .view.active { display: flex; animation: viewIn 0.18s var(--ease-out); }
+    .view.active .hero-pane { view-transition-name: hero-media; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+    ::view-transition-group(hero-media) { animation-duration: 0.24s; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
     .view.modal-overlay {
       background: rgba(5, 5, 8, 0.74); backdrop-filter: blur(12px);
       align-items: center; justify-content: center; padding: 24px; z-index: 120;
@@ -136,7 +139,7 @@
     @keyframes sheetInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
     @keyframes fadeScrim { from { opacity: 0; } to { opacity: 1; } }
     @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-    @keyframes viewIn { from { opacity: 0; transform: scale(0.988); } to { opacity: 1; transform: scale(1); } }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes tileEnter { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
 
@@ -156,6 +159,22 @@
       background: none; border: none; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font); font-size: var(--t-sm); font-weight: 600;
     }
     .top-icon-btn:hover { color: #fff; }
+    .profile-chip {
+      height: 32px; padding: 0 10px 0 4px; border-radius: var(--r-pill); border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); font-family: var(--font); font-size: var(--t-xs); font-weight: 600;
+      display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background-color 0.16s var(--ease-out);
+    }
+    .notif-btn {
+      position: relative; height: 32px; padding: 0 10px; border-radius: var(--r-pill);
+      border: 1px solid var(--border); background: var(--surface); justify-content: center; gap: 6px;
+    }
+    .notif-btn:hover { background: var(--surface-2); }
+    .notif-badge {
+      min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: #ef4444; color: #fff; font-family: var(--mono);
+      font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      line-height: 1;
+    }
     .pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
       border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 600;
@@ -163,11 +182,6 @@
     }
     .pill.alert { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.35); color: var(--crit); cursor: pointer; }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
-    .profile-chip {
-      height: 30px; padding: 0 10px 0 4px; border-radius: var(--r-pill); border: 1px solid var(--border);
-      background: var(--surface); color: var(--ink); font-family: var(--font); font-size: var(--t-xs); font-weight: 600;
-      display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background-color 0.16s var(--ease-out);
-    }
     .profile-chip:hover { background: var(--surface-2); }
     .profile-chip-av {
       width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000;
@@ -318,8 +332,8 @@
     .tile-grid-uniform {
       display: grid; justify-content: center; align-content: center; gap: 24px 20px; min-height: 0;
     }
-    .tile-grid-uniform.cols-7 { grid-template-columns: repeat(7, 92px); }
-    .tile-grid-uniform.cols-6 { grid-template-columns: repeat(6, 98px); }
+    .tile-grid-uniform.cols-7 { grid-template-columns: repeat(7, 96px); }
+    .tile-grid-uniform.cols-6 { grid-template-columns: repeat(6, 96px); }
     .account-profile-strip {
       display: flex; align-items: center; justify-content: center; gap: 14px;
       padding: 4px 0 8px 0;
@@ -359,7 +373,7 @@
     .tile-icon-box.is-icon { background: linear-gradient(145deg, #1d1d26, #13131a); }
     .tile-icon-box.is-icon svg { width: 30px; height: 30px; stroke: var(--ink); fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
     .tile-card.selected .tile-icon-box { box-shadow: 0 10px 24px rgba(167,139,250,0.35); }
-    .tile-lbl { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); line-height: 1.25; max-width: 98px; }
+    .tile-lbl { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); line-height: 1.25; width: 100%; max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tile-badge {
       position: absolute; top: -6px; right: 4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
       display: inline-flex; align-items: center; justify-content: center; z-index: 3;
@@ -472,6 +486,78 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
+    @media (max-width: 768px) {
+      body { padding: 0; height: 100dvh; }
+      .enclosure {
+        height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 0;
+        background: none; border: none; box-shadow: none;
+      }
+      .screw, .bezel-footer { display: none; }
+      .hmi-screen { aspect-ratio: auto; flex: 1; height: 100%; max-height: none; border-radius: 0; }
+      .split-2col { flex-direction: column; padding: 10px; gap: 10px; }
+      .hero-pane { width: 100%; height: 34%; min-height: 155px; transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1); will-change: height; }
+      #v-welcome .hero-pane { height: 70%; min-height: 300px; }
+      #v-welcome .right-pane, #v-login .right-pane { justify-content: center; padding: 20px 18px; }
+      #v-welcome .right-pane > div { margin-bottom: 14px !important; }
+      .split-2col.intro-full .hero-pane { width: 100%; height: 100%; }
+      .split-2col.intro-full .right-pane { height: 0; flex: 0 0 0; padding: 0; opacity: 0; transform: translateY(24px); }
+      .right-pane {
+        width: 100%; flex: 1; padding: 20px 18px; justify-content: center; overflow-y: auto;
+        transition: flex-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease 0.22s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+      }
+      .form-box { max-width: 100%; gap: 10px; margin: auto 0; }
+      .form-box h3 { font-size: 19px; }
+      .form-box .sub { font-size: 12.5px; }
+      .role-btn, .inp, .btn-primary { min-height: 42px; height: 42px; font-size: 13px; }
+      .top-bar { padding: 0 12px; height: 48px; gap: 8px; }
+      .brand-lockup { display: flex; gap: 6px; }
+      .brand-lockup svg { width: 18px; height: 18px; }
+      .brand-name, .desk-only, #v-menu .top-right > svg { display: none; }
+      .profile-chip, .notif-btn { width: 32px; height: 32px; min-height: 32px; padding: 0; justify-content: center; }
+      .notif-badge { position: absolute; top: -4px; right: -4px; border: 1.5px solid var(--bg); }
+      .top-icon-btn { min-height: 34px; font-size: 11.5px; flex-shrink: 0; }
+      .close-btn { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; flex-shrink: 0; }
+      .top-bar svg, .dock-tab svg, .close-btn svg, .tile-icon-box svg { flex-shrink: 0; }
+      .top-right { gap: 8px; font-size: 11.5px; }
+      #liveClock { font-size: 11px !important; }
+      .menu-body { justify-content: flex-start; align-items: stretch; padding: 16px 14px 76px 14px; gap: 16px; overflow-y: auto; }
+      .menu-head-row { gap: 4px; }
+      .menu-title { font-size: 17px; }
+      .tile-grid-uniform.cols-7, .tile-grid-uniform.cols-6 {
+        width: 100%; flex-shrink: 0; min-height: max-content; grid-auto-rows: max-content;
+        align-content: start; justify-items: center;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px 8px;
+      }
+      .tile-card { min-height: 40px; padding: 2px; gap: 6px; }
+      .tile-icon-box { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
+      .tile-icon-box.is-icon svg { width: 22px; height: 22px; }
+      .tile-badge { top: -4px; right: calc(50% - 32px); min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
+      .tile-lbl { font-size: 11px; line-height: 1.25; max-width: 100%; }
+      .bottom-dock { height: 52px; padding: 0 12px; }
+      .dock-tab { min-height: 36px; height: 36px; font-size: 12px; padding: 0 14px; }
+      .modal-overlay { padding: 0; }
+      .modal-sheet, .modal-sheet.narrow { max-width: 100%; max-height: 100%; border-radius: 0; border: none; }
+      .top-crumb { font-size: 15px; }
+      .recipe-wrap { display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 14px; gap: 12px; flex: 1; min-height: 0; }
+      .recipe-wrap > div, .recipe-wrap .card { overflow: visible !important; flex: none !important; }
+      .recipe-wrap #recTableWrap { overflow-y: visible !important; overflow-x: auto !important; flex: none !important; }
+      .card-head { flex-wrap: wrap; gap: 8px; padding: 10px 12px; font-size: 12px; }
+      .card-head > div { width: 100%; display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 8px !important; }
+      .card-head .dock-btn { height: 34px !important; padding: 0 8px !important; font-size: 12px; justify-content: center; }
+      .r-inp, .signal-lane { min-height: 40px; font-size: 12.5px; }
+      .modal-sheet .bottom-dock { padding: 8px 14px !important; gap: 8px !important; height: auto !important; min-height: 54px; }
+      .modal-sheet .bottom-dock .dock-btn, .modal-sheet .bottom-dock .btn-primary { flex: 1; height: 40px !important; padding: 0 10px !important; white-space: nowrap; font-size: 12.5px !important; }
+      .modal-sheet .bottom-dock #detFooterActions { flex: 1; display: flex !important; }
+      .modal-sheet .bottom-dock #detFooterActions > * { flex: 1; height: 40px !important; white-space: nowrap; }
+      .side-sheet { width: 100%; max-width: 100%; }
+      .detail-wrap { padding: 14px; }
+      .detail-wrap .data-table { display: block; overflow-x: auto; white-space: nowrap; font-size: 12px; }
+      .kpi-3 { grid-template-columns: 1fr; gap: 10px; }
+      .kpi-2 { grid-template-columns: 1fr; gap: 10px; }
+    }
+    @media (max-width: 350px) {
+      .tile-grid-uniform.cols-7, .tile-grid-uniform.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -492,9 +578,6 @@
             </div>
           </div>
           <div class="right-pane" style="position:relative;">
-            <button class="close-btn" id="sndBtn1" onclick="toggleSound()" title="Toggle Sound" style="position:absolute;top:16px;right:16px;width:36px;height:36px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-            </button>
             <div style="text-align:center;margin-bottom:24px;max-width:260px;">
               <div style="font-size:var(--t-2xl);font-weight:700;letter-spacing:-0.02em;">Welcome</div>
               <div style="font-size:var(--t-md);color:var(--muted);margin-top:6px;line-height:1.45;">Operator console ready. Sign in to continue.</div>
@@ -509,7 +592,7 @@
         <div class="split-2col">
           <div class="hero-pane">
             <video autoplay muted loop playsinline><source src="./video/splash-option1.mp4" type="video/mp4"></video>
-            <div class="hero-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="10"/></svg><span>AURASPIN</span></div>
+            <div class="hero-brand" style="font-size:var(--t-2xl);font-weight:800;letter-spacing:3px;"><span>AURASPIN</span></div>
           </div>
           <div class="right-pane">
             <div class="form-box">
@@ -539,13 +622,13 @@
       <div id="v-menu" class="view">
         <div class="top-bar">
           <div class="top-left">
-            <button class="profile-chip" aria-label="Open operator profile" onclick="openProfileSheet()"><span class="profile-chip-av" id="topAvatar">OP</span><span id="topUid">OPERATOR</span></button>
+            <button class="profile-chip" aria-label="Open operator profile" onclick="openProfileSheet()"><span class="profile-chip-av"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="desk-only" id="topUid">OPERATOR</span></button>
           </div>
-          <div class="brand-lockup" onclick="go('v-welcome')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg><span class="brand-name">AURASPIN</span></div>
+          <div class="brand-lockup" onclick="go('v-welcome')"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9"/></svg><span class="brand-name">AURASPIN</span></div>
           <div class="top-right">
             <span id="liveClock" style="font-variant-numeric:tabular-nums;font-size:var(--t-sm);">--:--:-- IST</span>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
-            <button class="top-icon-btn" id="topAlarmBtn" onclick="openDetail('Alarm')" title="Alarms"><span class="dot" style="background:#f87171;"></span>2 Alarms</button>
+            <button class="top-icon-btn notif-btn" id="topAlarmBtn" onclick="openDetail('Alarm')" title="Notifications" aria-label="Notifications"></button>
           </div>
         </div>
         <div class="menu-body" id="menuBody"></div>
@@ -662,7 +745,7 @@
     }
     function tickClock() {
       const el = document.getElementById('liveClock');
-      if (el) el.textContent = nowIST(true);
+      if (el) el.textContent = window.innerWidth <= 560 ? nowIST(false).replace(' IST','') : nowIST(true);
     }
     function logEvent(mod, ev) {
       st.logs.unshift({ time: nowIST(false).replace(' IST',''), user: st.role.toUpperCase(), mod, ev });
@@ -671,9 +754,8 @@
       const btn = document.getElementById('topAlarmBtn');
       if (!btn) return;
       const active = st.alarms.filter(a => !a.ack).length;
-      btn.innerHTML = active > 0
-        ? `<span class="dot" style="background:#f87171;"></span>${active} Alarm${active > 1 ? 's' : ''}`
-        : `<span style="color:var(--muted);">No Alarms</span>`;
+      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>${active > 0 ? `<span class="desk-only">${active} Alarm${active > 1 ? 's' : ''}</span><span class="notif-badge">${active}</span>` : `<span class="desk-only">Clear</span>`}`;
+      btn.style.color = active > 0 ? 'var(--ink)' : 'var(--muted)';
     }
 
     const groups = {
@@ -781,8 +863,7 @@
 
     function openProfileSheet() {
       const uidVal = document.getElementById('uid').value || st.role.toUpperCase();
-      document.getElementById('topAvatar').textContent = uidVal.slice(0,2);
-      document.getElementById('topUid').textContent = uidVal;
+      const tu = document.getElementById('topUid'); if (tu) tu.textContent = uidVal;
       document.getElementById('sheetProfileHead').innerHTML = `<div class="acc-avatar">${uidVal.slice(0,2)}</div><div class="acc-meta"><div class="acc-name">${uidVal} · ${st.role}</div><div class="acc-sub">Ring Frame #04 · Shift A · v4.08</div></div>`;
       const nav = document.getElementById('sheetNav'); nav.innerHTML = '';
       groups.account.items.filter(x => x !== 'Log Off').forEach(name => {
@@ -803,13 +884,17 @@
     function openModal(id) { document.getElementById(id).classList.add('active'); }
     function closeModal() { document.querySelectorAll('.modal-overlay, .sheet-overlay').forEach(m=>m.classList.remove('active')); }
     function setTab(t, btn) { st.tab = t; document.querySelectorAll('.dock-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); playSnd('tab'); renderMenu(); }
-    function go(id) { closeModal(); document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function go(id) {
+      const swap = () => { closeModal(); document.querySelectorAll('.view').forEach(v=>v.classList.remove('active')); document.getElementById(id).classList.add('active'); };
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce && document.startViewTransition) document.startViewTransition(swap);
+      else swap();
+    }
     function pickRole(r, btn) { st.role = r; document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); document.getElementById('uid').value = r.toUpperCase(); }
     function signIn() {
       playSnd('success');
       const uidVal = document.getElementById('uid').value || st.role.toUpperCase();
-      document.getElementById('topAvatar').textContent = uidVal.slice(0,2);
-      document.getElementById('topUid').textContent = uidVal;
+      const tu = document.getElementById('topUid'); if (tu) tu.textContent = uidVal;
       if (st.role === 'Owner') { openDetail('Owner Mobile'); return; }
       go('v-menu'); renderMenu(); toast('Signed in as ' + st.role);
     }
